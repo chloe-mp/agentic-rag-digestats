@@ -8,13 +8,14 @@ load_dotenv()
 gemini = ChatGoogleGenerativeAI(
     # gemini-2.5-* ne sont plus servis aux comptes passés en prépaiement
     # (404 « no longer available to new users », nov. 2026).
-    model="gemini-3.5-flash",
+    # GENERATION_MODEL (service.yaml) : sur la clé du palier gratuit, Flash
+    # mettait ~171 s à rédiger une réponse (29/11/2026) ; la prod passe alors
+    # sur Flash Lite. Par défaut Flash (évals, ou retour à une clé payante).
+    model=os.getenv("GENERATION_MODEL", "gemini-3.5-flash"),
     google_api_key=os.getenv("GOOGLE_API_KEY"),
 )
 
-# Modèle économique pour les nœuds intermédiaires (planification, grading,
-# reformulation) : ~10x moins cher et plus rapide que Flash. Seule la
-# génération finale (generate_answer) a besoin de la qualité de Flash.
+
 def text_of(content) -> str:
     """Texte d'un contenu de message LangChain.
 
@@ -32,6 +33,8 @@ def text_of(content) -> str:
     return ""
 
 
+# Modèle économique pour les nœuds intermédiaires (planification, grading,
+# reformulation) : ~10x moins cher et plus rapide que Flash.
 gemini_lite = ChatGoogleGenerativeAI(
     model="gemini-3.5-flash-lite",
     google_api_key=os.getenv("GOOGLE_API_KEY"),
