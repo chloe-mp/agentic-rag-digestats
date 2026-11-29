@@ -80,10 +80,9 @@ spec:
         # identique, context_precision -0,07. Retour : BAAI/bge-reranker-v2-m3.
         - name: RERANKER_MODEL
           value: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
-        # Clé du palier gratuit (29/11/2026) : Gemini 3.5 Flash y mettait ~171 s
-        # à rédiger. Retour : supprimer la variable (défaut gemini-3.5-flash).
-        - name: GENERATION_MODEL
-          value: gemini-3.5-flash-lite
+        # GENERATION_MODEL non défini = gemini-3.5-flash (models.py). Essai Flash
+        # Lite le 29/11/2026 sur la clé gratuite : 20 s au lieu de 3 min 10, mais
+        # réponses nettement plus pauvres → retour à Flash, lent sur le palier gratuit.
         resources:
           limits:
             cpu: "2"
