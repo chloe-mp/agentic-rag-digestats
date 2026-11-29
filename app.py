@@ -8,6 +8,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from langchain_core.messages import AIMessageChunk
 from pydantic import BaseModel
@@ -51,6 +52,13 @@ def get_langfuse_handler():
 
 
 app = FastAPI(title="RAG Digestats API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://rag-digestats.web.app", "https://rag-digestats.firebaseapp.com"],
+    allow_methods=["POST"],
+    allow_headers=["Content-Type"],
+)
 
 APP_PASSWORD = os.environ.get("APP_PASSWORD")
 

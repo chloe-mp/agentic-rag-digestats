@@ -67,6 +67,7 @@
     </div>
 
     <script>
+        const API_URL = 'https://rag-digestats-368263645638.europe-west1.run.app/api/chat';
         let threadId = null;
         let currentPassword = "";
         const container = document.getElementById('chat-container');
@@ -162,7 +163,7 @@
             let sources = [];
 
             try {
-                const res = await fetch('/api/chat', {
+                const res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ question, thread_id: threadId, password: currentPassword })
