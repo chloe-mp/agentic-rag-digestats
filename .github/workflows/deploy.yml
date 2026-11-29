@@ -77,3 +77,11 @@ jobs:
           sed -i "s|:latest|:${{ github.sha }}|g" service.yaml
           gcloud run services replace service.yaml --region=${{ env.REGION }}
 
+      # Page statique (static/) sur rag-digestats.web.app, APRÈS l'API : la page
+      # appelle l'API en CORS, l'API doit déjà accepter l'origine Firebase.
+      # Authentification : la clé GCP_CREDENTIALS de l'étape « Google Auth »
+      # (GOOGLE_APPLICATION_CREDENTIALS), compte agentic-rag-deployer avec le
+      # rôle Firebase Hosting Admin.
+      - name: Deploy page to Firebase Hosting
+        run: npx --yes firebase-tools@15.37.0 deploy --only hosting --project ${{ env.PROJECT_ID }} --non-interactive
+
