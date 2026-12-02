@@ -70,9 +70,9 @@ spec:
         # reglementation_digestats (toujours présente dans Qdrant).
         - name: QDRANT_COLLECTION
           value: reglementation_digestats_v2
-        # Threads torch = CPU alloués (limits.cpu). Avec 4 threads pour 2 CPU,
-        # l'attente active OpenMP faisait brider le conteneur : 23 s pour
-        # encoder une requête, 86 s pour reranker 10 extraits (27/11/2026).
+        # Threads torch = CPU alloués (limits.cpu). Hypothèse de lenteur DÉMENTIE
+        # par la mesure (27/11/2026 : même latence avec 2 ou 4 threads) ; gardé
+        # parce que c'est le bon réglage pour 2 CPU, pas parce qu'il accélère.
         - name: OMP_NUM_THREADS
           value: "2"
         # Reranker léger (118M) : bge-reranker-v2-m3 (568M) prenait ~78 s pour
@@ -80,6 +80,12 @@ spec:
         # identique, context_precision -0,07. Retour : BAAI/bge-reranker-v2-m3.
         - name: RERANKER_MODEL
           value: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+        # Candidats RRF envoyés au reranker (défaut du code : 10). Éval sans juge
+        # du 02/12/2026 sur 13 questions NF U : bonne page dans le top 5 pour
+        # 54 % (10) → 77 % (20) → 85 % (30), toujours au 1er rang. Coût : latence
+        # du reranker ~proportionnelle (~11 s pour 10 sur 2 CPU). Retour : 10.
+        - name: RERANK_CANDIDATES
+          value: "30"
         # GENERATION_MODEL non défini = gemini-3.5-flash (models.py). Essai Flash
         # Lite le 29/11/2026 sur la clé gratuite : 20 s au lieu de 3 min 10, mais
         # réponses nettement plus pauvres → retour à Flash, lent sur le palier gratuit.
