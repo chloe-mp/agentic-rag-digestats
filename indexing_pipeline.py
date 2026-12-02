@@ -101,6 +101,7 @@ if _qdrant_client is not None and not _qdrant_client.collection_exists(COLLECTIO
 # (568M) prend ~78 s pour 10 paires sur les 2 CPU de Cloud Run, même à chaud.
 # Le modèle choisi doit aussi être téléchargé dans le Dockerfile (HF_HUB_OFFLINE).
 RERANKER_MODEL = os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
+RERANK_CANDIDATES = int(os.environ.get("RERANK_CANDIDATES", "10"))
 _reranker = CrossEncoder(RERANKER_MODEL, device=DEVICE, max_length=512)
 
 # Préchauffage : le 1er calcul après démarrage était ~50 s plus lent (poids
@@ -257,7 +258,10 @@ def retrieve_context(query: str):
     if not candidates:
         return "Aucune source trouvée.", []
 
-    candidates = candidates[:10]
+    # Nombre de candidats RRF envoyés au reranker. Plus = meilleure chance que
+    # la bonne page y figure, mais la latence du reranker est ~proportionnelle
+    # (MiniLM sur 2 CPU : ~11 s pour 10). Réglable pour l'évaluer.
+    candidates = candidates[:RERANK_CANDIDATES]
 
     pairs = [[query, doc.page_content] for doc in candidates]
     rerank_scores = _reranker.predict(pairs, batch_size=8)
