@@ -10,6 +10,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from dotenv import load_dotenv
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 from tqdm import tqdm
 
 from assemble_graph import graph
@@ -92,11 +93,46 @@ def collect_responses():
     return results
 
 
+# Tokens consommés par le juge Claude, additionnés sur toute la passe : le coût
+# réel d'une éval se lit dans les logs du job, sans attendre la facture.
+JUDGE_USAGE = UsageMetadataCallbackHandler()
+
+
+def judge_llm():
+    """Juge RAGAS, choisi par EVAL_JUDGE.
+
+    Par défaut Gemini 3.5 Flash — le MÊME modèle que celui qui rédige les
+    réponses (biais d'auto-préférence). EVAL_JUDGE=claude-sonnet-5-5 prend un
+    juge d'une autre famille. Changer de juge change l'échelle des scores :
+    ne comparer que des passes notées par le même juge.
+    """
+    from ragas.llms import LangchainLLMWrapper
+
+    name = os.environ.get("EVAL_JUDGE", "gemini")
+    if name == "gemini":
+        from models import gemini
+
+        print("[JUGE] gemini-3.5-flash (même modèle que la génération)")
+        return LangchainLLMWrapper(gemini)
+
+    from langchain_anthropic import ChatAnthropic  # clé : ANTHROPIC_API_KEY
+
+    effort = os.environ.get("EVAL_JUDGE_EFFORT", "low")
+    print(f"[JUGE] {name} (effort={effort})")
+    return LangchainLLMWrapper(
+        ChatAnthropic(
+            model=name, max_tokens=16000, effort=effort, callbacks=[JUDGE_USAGE]
+        ),
+        # RAGAS change la température du juge entre les générations ;
+        # les modèles Claude récents refusent ce paramètre (erreur 400).
+        bypass_temperature=True,
+    )
+
+
 def run_ragas(results):
     from langchain_huggingface import HuggingFaceEmbeddings
     from ragas import EvaluationDataset, SingleTurnSample, evaluate
     from ragas.embeddings import LangchainEmbeddingsWrapper
-    from ragas.llms import LangchainLLMWrapper
     from ragas.metrics import (
         answer_relevancy,
         context_precision,
@@ -104,14 +140,12 @@ def run_ragas(results):
         faithfulness,
     )
 
-    from models import gemini
-
     valid_results = [
         r for r in results if r.get("answer") and len(r["answer"].strip()) > 0
     ]
     print(f"\n--- RAGAS : {len(valid_results)} cas valides ---")
 
-    llm = LangchainLLMWrapper(gemini)
+    llm = judge_llm()
     embeddings = LangchainEmbeddingsWrapper(
         HuggingFaceEmbeddings(
             model_name="BAAI/bge-m3", encode_kwargs={"normalize_embeddings": True}
@@ -138,6 +172,8 @@ def run_ragas(results):
     ragas_results = evaluate(dataset=dataset, metrics=metrics)
     print("\nRésultats RAGAS :")
     print(ragas_results)
+    if JUDGE_USAGE.usage_metadata:
+        print(f"[JUGE] tokens consommés : {JUDGE_USAGE.usage_metadata}", flush=True)
 
     ragas_path = RESULTS_PATH.parent / "ragas_results.json"
     ragas_results.to_pandas().to_json(
