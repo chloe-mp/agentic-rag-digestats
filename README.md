@@ -217,17 +217,17 @@ Each iteration was driven by a different concern.
 | Evaluation | Vertex AI Eval + DeepEval |
 | Deployment | Cloud Run, container with everything embedded |
 
-**The hidden problem:** `multilingual-e5-large` only reads the first **512 tokens** of a text and silently ignores the rest. No error, no warning. The V1 code is gone, so I can't measure today how many chunks were affected, but this limit is one of the reasons I changed the embedding model.
+**A problem I got wrong:** `multilingual-e5-large` only reads the first 512 tokens of a text, and for a long time I believed it was silently truncating my "800-token" chunks. When I measured the chunks in December 2026, I found that LangChain's splitter counts **characters** by default, not tokens. 800 characters is about 213 tokens, so there was very probably no truncation at all. The V1 code is gone, so I can't confirm it. Lesson: measure chunks with the embedding model's own tokenizer.
 
 ### V2 — Production-grade
 
-**Goal:** remove the truncation risk, harden retrieval quality, professionalize the codebase.
+**Goal:** harden retrieval quality, professionalize the codebase.
 
 | Component | V1 | V2 | Why |
 |---|---|---|---|
 | Vector store | ChromaDB | **Qdrant** | Native dense + sparse storage, advanced metadata filtering, cleaner API for hybrid search |
-| Embeddings | e5-large (512 tokens) | **BGE-M3** (8192 tokens) | No 512-token limit; native dense + sparse from one model; excellent multilingual (FR-heavy corpus) |
-| Chunking | 800 / 300 (37% overlap) | **1500 / 200 characters** (13% overlap) | Keeps more of each regulatory article together (median of about 350 BGE-M3 tokens per chunk); less overlap means fewer near-duplicates for the reranker |
+| Embeddings | e5-large (512 tokens) | **BGE-M3** (8192 tokens) | Dense + sparse from a single model, so hybrid search needs only one encoding pass; strong in French |
+| Chunking | 800 / 300 (37% overlap) | **1500 / 200 characters** (13% overlap) | Keeps more of each regulatory article together (median of about 350 BGE-M3 tokens per chunk); less overlap, to limit near-duplicates (an assumption, never measured) |
 | Reranker | ms-marco-MiniLM | **bge-reranker-v2-m3** | Multilingual, same family as the embedder |
 | Evaluation | Vertex AI + DeepEval | **RAGAS** | Standardized RAG metrics (faithfulness, relevancy, context precision/recall), widely used |
 | Linting / tests | None | **Ruff + graph compile tests** | CI-enforced quality |
