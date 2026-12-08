@@ -17,9 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    permissions: # Nécessaire pour supprimer le cache
+    permissions:
       contents: read
-      actions: write
       id-token: write
 
     steps:
@@ -43,11 +42,14 @@ jobs:
       - name: Run unit tests
         run: python -m pytest tests/ -v
 
-      # --- ÉTAPE DE NETTOYAGE DU CACHE ---
-      - name: Clear Docker cache
-        run: gh cache delete --all || true
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # L'image embarque ~5 Go de modèles : sans ce ménage, « No space left on
+      # device » pendant le build (08/12/2026). Outils préinstallés non utilisés ici.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
 
       - name: Google Auth
         id: auth
@@ -69,8 +71,6 @@ jobs:
           tags: |
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Deploy to Cloud Run
         run: |-
