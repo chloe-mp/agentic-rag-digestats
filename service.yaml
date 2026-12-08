@@ -70,11 +70,10 @@ spec:
         # reglementation_digestats (toujours présente dans Qdrant).
         - name: QDRANT_COLLECTION
           value: reglementation_digestats_v2
-        # Threads torch = CPU alloués (limits.cpu). Hypothèse de lenteur DÉMENTIE
-        # par la mesure (27/11/2026 : même latence avec 2 ou 4 threads) ; gardé
-        # parce que c'est le bon réglage pour 2 CPU, pas parce qu'il accélère.
+        # Threads torch = CPU alloués : à changer en même temps que limits.cpu.
+        # (27/11/2026, sur 2 CPU : même latence avec 2 ou 4 threads.)
         - name: OMP_NUM_THREADS
-          value: "2"
+          value: "4"
         # Reranker léger (118M) : bge-reranker-v2-m3 (568M) prenait ~78 s pour
         # 10 paires sur 2 CPU. Éval 27/11 : NF U 10/13 pour les deux, recall
         # identique, context_precision -0,07. Retour : BAAI/bge-reranker-v2-m3.
@@ -91,7 +90,9 @@ spec:
         # réponses nettement plus pauvres → retour à Flash, lent sur le palier gratuit.
         resources:
           limits:
-            cpu: "2"
+            # Essai du 08/12/2026 : 4 CPU pour accélérer le reranker (~28 s pour
+            # 30 candidats sur 2 CPU). Retour : "2", et OMP_NUM_THREADS à "2".
+            cpu: "4"
             memory: 8Gi
         startupProbe:
           # Budget ~3 min (cold start 30-60s avec image ~1 GB), détection
