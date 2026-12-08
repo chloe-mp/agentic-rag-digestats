@@ -394,9 +394,8 @@ Happy to share the demo password, walk through any technical decision, or discus
 ## Acknowledgments
 
 The laws and regulations come from Légifrance and EUR-Lex. The NF U standards
-are published by AFNOR under copyright; the PDFs are not in this repository. Built as a
-personal project alongside ongoing research on multi-agent systems and
-agentic AI ([ECAI 2025](https://hal.science/hal-05350815v1)).
+are published by AFNOR under copyright; the PDFs are not in this repository. Built
+alongside ongoing research on multi-agent systems and agentic AI ([ECAI 2025](https://hal.science/hal-05350815v1)).
 
 ---
 
