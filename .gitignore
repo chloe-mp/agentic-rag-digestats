@@ -45,3 +45,6 @@ chunks.jsonl
 
 # Firebase (cache local)
 .firebase/
+
+# Résultats RAGAS : contiennent des passages du corpus (normes AFNOR sous droits)
+evaluation/ragas_results*.json
