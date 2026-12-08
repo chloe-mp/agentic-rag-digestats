@@ -90,8 +90,8 @@ spec:
         # réponses nettement plus pauvres → retour à Flash, lent sur le palier gratuit.
         resources:
           limits:
-            # Essai du 08/12/2026 : 4 CPU pour accélérer le reranker (~28 s pour
-            # 30 candidats sur 2 CPU). Retour : "2", et OMP_NUM_THREADS à "2".
+            # 4 CPU pour le reranker, 30 candidats : 14-17 s (2 mesures, 08/12/2026)
+            # contre 28 s sur 2 CPU. Retour : "2", et OMP_NUM_THREADS à "2".
             cpu: "4"
             memory: 8Gi
         startupProbe:

@@ -13,7 +13,7 @@ This repository documents the full journey: V1 (prototype) → V2 (better retrie
 **App:** [rag-digestats.web.app](https://rag-digestats.web.app)
 **Password:** available on request via [LinkedIn DM](#connect)
 
-The app scales to zero, so the first question after a quiet period also waits for the models to load. Answers are slow on this setup (2 CPUs, no GPU, free-tier Gemini key): see [Latency](#latency).
+The app scales to zero, so the first question after a quiet period also waits for the models to load. Answers are slow on this setup (4 CPUs, no GPU, free-tier Gemini key): see [Latency](#latency).
 
 ---
 
@@ -185,15 +185,18 @@ In the current configuration, when the right page is found, it is ranked first. 
 
 A single retrieval took around 100 s on Cloud Run. I first suspected fp16 on CPU, then the number of threads; neither changed anything. Timing each step showed the cause: `bge-reranker-v2-m3` needed about 78 s to score 10 passages on 2 CPUs.
 
-| Reranker, 2 CPUs | Candidates | Reranking time |
-|---|---|---|
-| `bge-reranker-v2-m3` | 10 | ~78 s |
-| `mmarco-mMiniLMv2-L12-H384-v1` | 10 | 12-14 s |
-| `mmarco-mMiniLMv2-L12-H384-v1` (production) | 30 | ~28 s |
+| Reranker | CPUs | Candidates | Reranking time |
+|---|---|---|---|
+| `bge-reranker-v2-m3` | 2 | 10 | ~78 s |
+| `mmarco-mMiniLMv2-L12-H384-v1` | 2 | 10 | 12-14 s |
+| `mmarco-mMiniLMv2-L12-H384-v1` | 2 | 30 | 28 s (one measurement) |
+| `mmarco-mMiniLMv2-L12-H384-v1` (production) | 4 | 30 | 14-17 s (two measurements) |
 
-The models are also warmed up at startup. Going from 10 to 30 candidates is a deliberate trade: about 15 more seconds for the right page far more often.
+Going from 10 to 30 candidates found the right page far more often but doubled the reranking time. Moving from 2 to 4 CPUs brought it back close to where it was with 10 candidates.
 
-The rest depends on the Gemini key. With 10 candidates, a full answer took about 30 s on a paid key and about 3 min on the free tier, which production currently uses. Flash Lite brought that down to 20 s, but its answers were clearly poorer, so I went back to Flash.
+The models are warmed up at startup, but a cold start still takes more than a minute (76 s measured on 4 CPUs).
+
+The rest is Gemini, and it varies a lot on the free tier, which production currently uses: a full answer took about 3 min in late November (10 candidates, 2 CPUs) and about 34 s on two questions in December (30 candidates, 4 CPUs). Flash Lite took 20 s in November, but its answers were clearly poorer, so I went back to Flash.
 
 ---
 
@@ -269,7 +272,7 @@ This wasn't a model or retrieval change. It was a **cost and cloud architecture 
 | Index and PDFs | Inside the image | Qdrant Cloud |
 | Secrets | Compute SA + env vars | Dedicated SA + Secret Manager |
 
-**What did not change:** the image is still large (5.2 GB in the registry), because BGE-M3 and two rerankers are baked in so that the container starts without downloading them. A full CI/CD run takes 14 to 20 minutes.
+**What did not change:** the image is still large (5.2 GB in the registry), because BGE-M3 and two rerankers are baked in so that the container starts without downloading them. A full CI/CD run takes 14 to 22 minutes.
 
 ### V4 — Corpus, latency and evaluation rework (November-December 2026)
 

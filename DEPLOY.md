@@ -4,7 +4,7 @@
 
 ---
 
-> Le déploiement est automatique : un push sur `main` lance les tests, construit l'image, déploie l'API sur Cloud Run puis la page sur Firebase Hosting (`.github/workflows/deploy.yml`, 14 à 20 min). Les étapes 1 à 4 ne servent qu'à la première installation.
+> Le déploiement est automatique : un push sur `main` lance les tests, construit l'image, déploie l'API sur Cloud Run puis la page sur Firebase Hosting (`.github/workflows/deploy.yml`, 14 à 22 min). Les étapes 1 à 4 ne servent qu'à la première installation.
 
 ## Prérequis
 
@@ -99,7 +99,7 @@ La CI utilise le compte `agentic-rag-deployer`, dont la clé JSON est dans le se
 git push origin main
 ```
 
-La configuration Cloud Run (2 CPU, 8 Gi, `minScale: 0`, `maxScale: 1`, délai de 600 s) est dans `service.yaml` : c'est ce fichier qu'il faut modifier, car la CI l'applique en entier à chaque déploiement.
+La configuration Cloud Run (4 CPU, 8 Gi, `minScale: 0`, `maxScale: 1`, délai de 600 s) est dans `service.yaml` : c'est ce fichier qu'il faut modifier, car la CI l'applique en entier à chaque déploiement.
 
 ### 5. Accéder au chatbot
 
